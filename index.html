@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SaloBaymax - Lenguaje de Señas</title>
+  <!-- MediaPipe Hands y Cámara (100% local en navegador) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      color: #111111;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* ================= PORTADA DE INICIO ================= */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 50;
+      transition: opacity 0.4s ease;
+    }
+
+    #intro-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .brand-title {
+      font-size: clamp(2.2rem, 6vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #111111;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+      font-weight: 600;
+      color: #000000;
+      margin-top: 6px;
+      margin-bottom: 24px;
+      letter-spacing: 0.02em;
+    }
+
+    .baymax-face-box {
+      width: min(320px, 78vw);
+      height: 105px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .baymax-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .eye {
+      fill: #111111;
+      transform-origin: center;
+      animation: blink 4.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 94%, 100% { transform: scaleY(1); }
+      97% { transform: scaleY(0.08); }
+    }
+
+    .welcome-speech {
+      max-width: 480px;
+      font-size: clamp(1rem, 2.6vw, 1.15rem);
+      line-height: 1.55;
+      color: #222222;
+      background: #f5f6f8;
+      border: 1px solid #e2e5ea;
+      border-radius: 20px;
+      padding: 16px 22px;
+      margin-bottom: 26px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .start-btn {
+      background: #111111;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 46px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+      transition: transform 0.15s ease;
+    }
+
+    .start-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ================= PANTALLA PRINCIPAL BAYMAX ================= */
+    #app-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px 18px;
+    }
+
+    @media screen and (orientation: portrait) {
+      #app-screen.force-landscape {
+        width: 100vh;
+        height: 100vw;
+        transform: rotate(90deg);
+        transform-origin: top left;
+        left: 100vw;
+        top: 0;
+      }
+    }
+
+    .main-face-area {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #main-baymax-svg {
+      width: min(76%, 680px);
+      max-height: 52vh;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 2;
+    }
+
+    #main-baymax-svg.hidden-baymax {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #main-baymax-svg.happy .eye-normal {
+      opacity: 0;
+    }
+    #main-baymax-svg.happy .eye-happy {
+      opacity: 1;
+    }
+
+    .eye-happy {
+      opacity: 0;
+      fill: none;
+      stroke: #111111;
+      stroke-width: 14;
+      stroke-linecap: round;
+      transition: opacity 0.2s ease;
+    }
+
+    /* ================= CONTENEDOR DE CÁMARA (3 MODOS) ================= */
+    #camera-container {
+      position: absolute;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      background: #0a0a0a;
+      z-index: 10;
+    }
+
+    /* Modo 1 (Por defecto): Miniatura en esquina superior derecha */
+    #camera-container.cam-mini {
+      top: 4px;
+      right: 4px;
+      width: 164px;
+      height: 120px;
+      border-radius: 16px;
+      border: 2.5px solid #111111;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Modo 2: Oculta (Solo se ve Baymax) */
+    #camera-container.cam-hidden {
+      top: 4px;
+      right: 4px;
+      width: 164px;
+      height: 120px;
+      border-radius: 16px;
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
+
+    /* Modo 3: Pantalla grande (Solo se ve la cámara con las manos en grande) */
+    #camera-container.cam-full {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      border: 2.5px solid #111111;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #input-video {
+      display: none;
+    }
+
+    #output-canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    .live-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(17, 17, 17, 0.85);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 10px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(4px);
+    }
+
+    #camera-container.cam-full .live-badge {
+      font-size: 1rem;
+      padding: 7px 14px;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    /* Botones flotantes arriba a la izquierda para cambiar vista de cámara */
+    .view-switcher {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1.5px solid #111111;
+      backdrop-filter: blur(6px);
+    }
+
+    .view-btn {
+      background: transparent;
+      color: #111111;
+      border: none;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .view-btn.active {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    /* Barra inferior donde Baymax escribe lo que detecta */
+    .transcript-bar {
+      width: min(880px, 96%);
+      background: #f4f5f7;
+      border: 2px solid #111111;
+      border-radius: 20px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+      z-index: 20;
+      margin-top: 10px;
+    }
+
+    #detected-text {
+      flex: 1;
+      font-size: clamp(1.05rem, 2.6vw, 1.5rem);
+      font-weight: 700;
+      color: #111111;
+      min-height: 1.5em;
+      letter-spacing: 0.02em;
+      word-break: break-word;
+    }
+
+    .placeholder-hint {
+      color: #777777;
+      font-weight: 500;
+    }
+
+    .ctrl-btn {
+      background: #ffffff;
+      border: 1.5px solid #111111;
+      color: #111111;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:active {
+      background: #111111;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PORTADA -->
+  <section id="intro-screen">
+    <h1 class="brand-title">SaloBaymax</h1>
+    <p class="brand-subtitle">Versión lenguaje de señas, beta</p>
+
+    <div class="baymax-face-box">
+      <svg class="baymax-svg" viewBox="0 0 400 120">
+        <line x1="95" y1="60" x2="305" y2="60" stroke="#111111" stroke-width="10" stroke-linecap="round" />
+        <circle class="eye" cx="95" cy="60" r="24" />
+        <circle class="eye" cx="305" cy="60" r="24" />
+      </svg>
+    </div>
+
+    <div class="welcome-speech">
+      Hola, soy Baymax, tu asistente personal de lenguaje de señas. Activa la cámara y muestra tus manos para traducir tus letras y palabras en tiempo real.
+    </div>
+
+    <button id="btn-start" class="start-btn">Iniciar</button>
+  </section>
+
+  <!-- PANTALLA PRINCIPAL -->
+  <main id="app-screen" class="force-landscape">
+    <div class="main-face-area">
+      <!-- Selector de vista: Miniatura (por defecto) | Solo Baymax | Cámara Grande -->
+      <div class="view-switcher">
+        <button id="mode-mini" class="view-btn active" title="Baymax + Cámara pequeña">Miniatura</button>
+        <button id="mode-baymax" class="view-btn" title="Ocultar cámara y ver solo a Baymax">Solo Baymax</button>
+        <button id="mode-full" class="view-btn" title="Expandir cámara en grande">Cámara grande</button>
+      </div>
+
+      <!-- Rostro gigante horizontal de Baymax -->
+      <svg id="main-baymax-svg" viewBox="0 0 500 140">
+        <line x1="110" y1="70" x2="390" y2="70" stroke="#111111" stroke-width="12" stroke-linecap="round" />
+        <circle class="eye eye-normal" cx="110" cy="70" r="30" />
+        <circle class="eye eye-normal" cx="390" cy="70" r="30" />
+        <path class="eye-happy" d="M 80 76 Q 110 42 140 76" />
+        <path class="eye-happy" d="M 360 76 Q 390 42 420 76" />
+      </svg>
+
+      <!-- Cámara en vivo con dibujo detallado de las manos -->
+      <div id="camera-container" class="cam-mini">
+        <video id="input-video" playsinline></video>
+        <canvas id="output-canvas" width="640" height="480"></canvas>
+        <div id="live-sign-badge" class="live-badge">Esperando manos...</div>
+      </div>
+    </div>
+
+    <!-- Barra de texto traducido -->
+    <div class="transcript-bar">
+      <div id="detected-text"><span class="placeholder-hint">Haz una seña frente a la cámara...</span></div>
+      <button id="btn-space" class="ctrl-btn">Espacio</button>
+      <button id="btn-back" class="ctrl-btn">Borrar</button>
+      <button id="btn-clear" class="ctrl-btn">Limpiar</button>
+    </div>
+  </main>
+  <script>
+    const introScreen = document.getElementById("intro-screen");
+    const btnStart = document.getElementById("btn-start");
+    const videoEl = document.getElementById("input-video");
+    const canvasEl = document.getElementById("output-canvas");
+    const canvasCtx = canvasEl.getContext("2d");
+    const liveBadge = document.getElementById("live-sign-badge");
+    const detectedTextEl = document.getElementById("detected-text");
+    const baymaxSvg = document.getElementById("main-baymax-svg");
+    const cameraContainer = document.getElementById("camera-container");
+
+    const btnModeMini = document.getElementById("mode-mini");
+    const btnModeBaymax = document.getElementById("mode-baymax");
+    const btnModeFull = document.getElementById("mode-full");
+
+    let currentCamMode = "mini"; // "mini" | "baymax" | "full"
+
+    function setCameraViewMode(mode) {
+      currentCamMode = mode;
+      btnModeMini.classList.toggle("active", mode === "mini");
+      btnModeBaymax.classList.toggle("active", mode === "baymax");
+      btnModeFull.classList.toggle("active", mode === "full");
+
+      cameraContainer.classList.remove("cam-mini", "cam-hidden", "cam-full");
+
+      if (mode === "mini") {
+        cameraContainer.classList.add("cam-mini");
+        baymaxSvg.classList.remove("hidden-baymax");
+      } else if (mode === "baymax") {
+        cameraContainer.classList.add("cam-hidden");
+        baymaxSvg.classList.remove("hidden-baymax");
+      } else if (mode === "full") {
+        cameraContainer.classList.add("cam-full");
+        baymaxSvg.classList.add("hidden-baymax");
+      }
+    }
+
+    btnModeMini.addEventListener("click", () => setCameraViewMode("mini"));
+    btnModeBaymax.addEventListener("click", () => setCameraViewMode("baymax"));
+    btnModeFull.addEventListener("click", () => setCameraViewMode("full"));
+
+    // Tocar la miniatura de cámara la alterna a grande o miniatura directamente
+    cameraContainer.addEventListener("click", () => {
+      if (currentCamMode === "mini") setCameraViewMode("full");
+      else if (currentCamMode === "full") setCameraViewMode("mini");
+    });
+
+    let outputBuffer = "";
+    let candidateSign = "";
+    let candidateFrames = 0;
+    let lastCommittedSign = "";
+    let lastCommitTime = 0;
+
+    const wristHistory = [];
+    const indexTipHistory = [];
+    const pinkyTipHistory = [];
+
+    function renderBuffer() {
+      if (!outputBuffer) {
+        detectedTextEl.innerHTML = '<span class="placeholder-hint">Haz una seña frente a la cámara...</span>';
+      } else {
+        detectedTextEl.textContent = outputBuffer;
+      }
+    }
+
+    document.getElementById("btn-space").addEventListener("click", () => {
+      outputBuffer += " ";
+      renderBuffer();
+    });
+
+    document.getElementById("btn-back").addEventListener("click", () => {
+      outputBuffer = outputBuffer.slice(0, -1);
+      renderBuffer();
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      outputBuffer = "";
+      lastCommittedSign = "";
+      renderBuffer();
+    });
+
+    function triggerHappyFace() {
+      baymaxSvg.classList.add("happy");
+      clearTimeout(baymaxSvg._timer);
+      baymaxSvg._timer = setTimeout(() => {
+        baymaxSvg.classList.remove("happy");
+      }, 1100);
+    }
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function pushHistory(arr, pt, max = 14) {
+      arr.push({ x: pt.x, y: pt.y, t: Date.now() });
+      if (arr.length > max) arr.shift();
+    }
+
+    function classifyHands(multiLandmarks) {
+      if (!multiLandmarks || multiLandmarks.length === 0) return "";
+
+      if (multiLandmarks.length === 2) {
+        const h1 = multiLandmarks[0];
+        const h2 = multiLandmarks[1];
+        const palmsClose = dist(h1[9], h2[9]) < 0.14 && dist(h1[0], h2[0]) < 0.16;
+        const upright = h1[12].y < h1[0].y && h2[12].y < h2[0].y;
+        if (palmsClose && upright) return "Por favor";
+      }
+
+      const lm = multiLandmarks[0];
+      const wrist = lm[0];
+
+      pushHistory(wristHistory, wrist);
+      pushHistory(indexTipHistory, lm[8]);
+      pushHistory(pinkyTipHistory, lm[20]);
+
+      const indexExt = dist(lm[8], wrist) > dist(lm[6], wrist) * 1.15;
+      const middleExt = dist(lm[12], wrist) > dist(lm[10], wrist) * 1.15;
+      const ringExt = dist(lm[16], wrist) > dist(lm[14], wrist) * 1.15;
+      const pinkyExt = dist(lm[20], wrist) > dist(lm[18], wrist) * 1.15;
+      const thumbExt = dist(lm[4], lm[17]) > dist(lm[3], lm[17]) * 1.18;
+
+      const handPointingDown = lm[9].y > wrist.y + 0.06;
+      const handHorizontal = Math.abs(lm[8].x - wrist.x) > Math.abs(lm[8].y - wrist.y) * 1.25;
+
+      let dxPinky = 0, dyPinky = 0;
+      if (pinkyTipHistory.length >= 10) {
+        dxPinky = pinkyTipHistory[pinkyTipHistory.length - 1].x - pinkyTipHistory[0].x;
+        dyPinky = pinkyTipHistory[pinkyTipHistory.length - 1].y - pinkyTipHistory[0].y;
+      }
+
+      let dxWrist = 0, dyWrist = 0;
+      if (wristHistory.length >= 10) {
+        dxWrist = wristHistory[wristHistory.length - 1].x - wristHistory[0].x;
+        dyWrist = wristHistory[wristHistory.length - 1].y - wristHistory[0].y;
+      }
+
+      // Palabras y gestos
+      if (indexExt && middleExt && ringExt && pinkyExt && wrist.y < 0.42) return "Hola";
+      if (indexExt && middleExt && ringExt && pinkyExt && dyWrist > 0.08 && wrist.y >= 0.35 && wrist.y <= 0.72) return "Gracias";
+      if (thumbExt && indexExt && !middleExt && !ringExt && pinkyExt) return "Te amo";
+      if (!thumbExt && indexExt && !middleExt && !ringExt && pinkyExt) return "Rock 'n roll";
+      if (thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) return "Relájate";
+      if (indexExt && middleExt && ringExt && pinkyExt && dist(lm[12], lm[16]) > dist(lm[8], lm[12]) * 1.45) return "Vive largo y próspero";
+      if (dist(lm[4], lm[8]) < 0.055 && middleExt && ringExt && pinkyExt) return "Ok o perfecto";
+      if (indexExt && middleExt && !ringExt && !pinkyExt && Math.abs(lm[8].x - lm[12].x) < 0.025) return "¡Buena suerte!";
+
+      // Alfabeto
+      if (handPointingDown) {
+        if (Math.abs(dxWrist) > 0.09 && !pinkyExt) return "Ñ";
+        if (indexExt && middleExt && ringExt && !pinkyExt) return "M";
+        if (indexExt && middleExt && !ringExt && !pinkyExt) return "N";
+        if (indexExt && !middleExt && !ringExt && !pinkyExt && thumbExt) return "Q";
+        if (indexExt && middleExt && thumbExt) return "P";
+      }
+
+      if (handHorizontal && !ringExt && !pinkyExt) {
+        if (indexExt && middleExt) return "H";
+        if (indexExt && !middleExt) return "G";
+      }
+
+      if (!indexExt && !middleExt && !ringExt && pinkyExt && !thumbExt) {
+        if (Math.hypot(dxPinky, dyPinky) > 0.09) return "J";
+        return "I";
+      }
+
+      if (indexExt && !middleExt && !ringExt && !pinkyExt && !thumbExt) {
+        if (indexTipHistory.length >= 10) {
+          const dxIdx = Math.abs(indexTipHistory[indexTipHistory.length - 1].x - indexTipHistory[0].x);
+          if (dxIdx > 0.09) return "Z";
+        }
+        return "D";
+      }
+
+      if (indexExt && !middleExt && !ringExt && !pinkyExt && thumbExt) return "L";
+
+      if (indexExt && middleExt && !ringExt && !pinkyExt) {
+        const spread = dist(lm[8], lm[12]);
+        if (thumbExt && spread > 0.05) return "K";
+        if (spread > 0.065) return "V";
+        return "U";
+      }
+
+      if (indexExt && middleExt && ringExt && !pinkyExt) return "W";
+      if (!indexExt && middleExt && ringExt && pinkyExt) return "F";
+      if (indexExt && middleExt && ringExt && pinkyExt && !thumbExt) return "B";
+
+      if (!indexExt && !middleExt && !ringExt && !pinkyExt) {
+        const thumbIndexGap = dist(lm[4], lm[8]);
+        if (thumbIndexGap < 0.055 && lm[8].y < lm[5].y) return "O";
+        if (thumbIndexGap >= 0.055 && thumbIndexGap < 0.13 && lm[8].y < lm[5].y) return "C";
+        if (thumbExt && lm[4].x !== lm[3].x) return "A";
+        if (lm[8].y > lm[6].y && lm[4].y > lm[6].y) return "E";
+        return "S";
+      }
+
+      return "";
+    }
+    function onResults(results) {
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      canvasCtx.drawImage(results.image, 0, 0, canvasEl.width, canvasEl.height);
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          // Dibujo nítido de las conexiones y articulaciones de cada mano
+          drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: "#00f0ff", lineWidth: 3.5 });
+          drawLandmarks(canvasCtx, landmarks, { color: "#ffffff", fillColor: "#ff2a6d", lineWidth: 1.5, radius: 4 });
+        }
+
+        const detected = classifyHands(results.multiHandLandmarks);
+
+        if (detected) {
+          liveBadge.textContent = detected;
+
+          if (detected === candidateSign) {
+            candidateFrames++;
+          } else {
+            candidateSign = detected;
+            candidateFrames = 1;
+          }
+
+          const now = Date.now();
+          if (candidateFrames === 14 && (detected !== lastCommittedSign || now - lastCommitTime > 1800)) {
+            const isWord = detected.length > 1;
+            if (isWord) {
+              outputBuffer += (outputBuffer && !outputBuffer.endsWith(" ") ? " " : "") + detected + " ";
+            } else {
+              outputBuffer += detected;
+            }
+            renderBuffer();
+            triggerHappyFace();
+            lastCommittedSign = detected;
+            lastCommitTime = now;
+          }
+        } else {
+          liveBadge.textContent = "Analizando mano...";
+          candidateSign = "";
+          candidateFrames = 0;
+        }
+      } else {
+        liveBadge.textContent = "Esperando manos...";
+        candidateSign = "";
+        candidateFrames = 0;
+        wristHistory.length = 0;
+        indexTipHistory.length = 0;
+        pinkyTipHistory.length = 0;
+      }
+
+      canvasCtx.restore();
+    }
+
+    async function startApp() {
+      introScreen.classList.add("hidden");
+
+      try {
+        if (document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock("landscape");
+        }
+      } catch (e) {}
+
+      const hands = new Hands({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+
+      hands.setOptions({
+        maxNumHands: 2,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.65,
+        minTrackingConfidence: 0.6
+      });
+
+      hands.onResults(onResults);
+
+      const camera = new Camera(videoEl, {
+        onFrame: async () => {
+          await hands.send({ image: videoEl });
+        },
+        width: 640,
+        height: 480,
+        facingMode: "user"
+      });
+
+      camera.start().catch(() => {
+        liveBadge.textContent = "Activa permiso de cámara";
+      });
+    }
+
+    btnStart.addEventListener("click", startApp);
+  </script>
+</body>
+</html>
