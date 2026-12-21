@@ -156,7 +156,7 @@
 
     #main-baymax-svg {
       width: min(76%, 680px);
-      max-height: 50vh;
+      max-height: 52vh;
       transition: opacity 0.25s ease, transform 0.25s ease;
       z-index: 2;
     }
@@ -295,17 +295,13 @@
       color: #ffffff;
     }
 
-    /* Contenedor inferior deslizable (transcripción + registro de beta) */
+    /* Contenedor inferior limpio (transcripción + chip/cajón compacto) */
     .bottom-stack {
       width: min(880px, 96%);
-      max-height: 30vh;
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       z-index: 20;
-      padding-bottom: 2px;
-      -webkit-overflow-scrolling: touch;
     }
 
     .transcript-bar {
@@ -313,19 +309,19 @@
       background: #f4f5f7;
       border: 2px solid #111111;
       border-radius: 20px;
-      padding: 10px 16px;
+      padding: 9px 14px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
     }
 
     #detected-text {
       flex: 1;
-      font-size: clamp(1.05rem, 2.6vw, 1.5rem);
+      font-size: clamp(1rem, 2.5vw, 1.45rem);
       font-weight: 700;
       color: #111111;
-      min-height: 1.5em;
+      min-height: 1.4em;
       letter-spacing: 0.02em;
       word-break: break-word;
     }
@@ -340,8 +336,8 @@
       border: 1.5px solid #111111;
       color: #111111;
       border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
+      padding: 7px 11px;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -351,51 +347,93 @@
       color: #ffffff;
     }
 
-    /* Panel compacto de mapeo beta */
-    .beta-telemetry-card {
-      width: 100%;
-      background: #ffffff;
-      border: 1.5px solid #d0d5dd;
-      border-radius: 16px;
-      padding: 8px 14px;
+    /* Fila inferior compacta: se colapsa al guardar o ignorar */
+    .beta-footer-row {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      min-height: 28px;
+    }
+
+    .beta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: #475467;
+      background: #f9fafb;
+      border: 1px solid #d0d5dd;
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .beta-chip-btn {
+      border: none;
+      background: transparent;
+      color: #111111;
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .beta-drawer {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
+      border-radius: 12px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .beta-drawer.collapsed {
+      display: none;
     }
 
     .beta-copy {
-      font-size: 0.78rem;
-      color: #344054;
-      line-height: 1.35;
-      flex: 1 1 260px;
+      font-size: 0.71rem;
+      color: #475467;
+      flex: 1 1 200px;
     }
 
     .beta-form {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex: 1 1 220px;
+      gap: 5px;
     }
 
     #tester-name-input {
-      flex: 1;
-      min-width: 130px;
-      border: 1.5px solid #111111;
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 0.84rem;
+      width: 145px;
+      border: 1px solid #111111;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
       color: #111111;
       background: #f9fafb;
       user-select: text;
       -webkit-user-select: text;
     }
 
-    .beta-status {
-      font-size: 0.75rem;
+    .mini-btn {
+      border: 1px solid #111111;
+      background: #111111;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
       font-weight: 700;
-      color: #111111;
+      cursor: pointer;
+    }
+
+    .mini-btn.ghost {
+      background: transparent;
+      color: #475467;
+      border-color: #cbd5e1;
     }
   </style>
 </head>
@@ -452,7 +490,7 @@
       <div id="live-sign-badge" class="live-badge">Esperando manos...</div>
     </div>
 
-    <!-- Contenedor inferior deslizable -->
+    <!-- Contenedor inferior limpio -->
     <div class="bottom-stack">
       <div class="transcript-bar">
         <div id="detected-text"><span class="placeholder-hint">Haz una seña frente a la cámara...</span></div>
@@ -461,15 +499,20 @@
         <button id="btn-clear" class="ctrl-btn">Limpiar</button>
       </div>
 
-      <div class="beta-telemetry-card">
-        <p class="beta-copy">
-          <strong>Registro de beta:</strong> Indica tu nombre o apodo para el mapeo de sesiones y métricas de uso.
-        </p>
-        <form id="beta-name-form" class="beta-form">
-          <input id="tester-name-input" type="text" maxlength="40" placeholder="Nombre o apodo" autocomplete="nickname" />
-          <button id="btn-save-name" type="submit" class="ctrl-btn">Guardar</button>
-        </form>
-        <span id="beta-name-status" class="beta-status">Sin alias</span>
+      <div class="beta-footer-row">
+        <div id="beta-drawer" class="beta-drawer">
+          <span class="beta-copy">Seguimiento beta: nombre o apodo para mapeo de sesiones.</span>
+          <form id="beta-name-form" class="beta-form">
+            <input id="tester-name-input" type="text" maxlength="40" placeholder="Nombre o apodo" autocomplete="nickname" />
+            <button id="btn-save-name" type="submit" class="mini-btn">Guardar</button>
+            <button id="btn-ignore-name" type="button" class="mini-btn ghost">Omitir</button>
+          </form>
+        </div>
+
+        <div id="beta-chip" class="beta-chip" style="display:none;">
+          <span id="beta-chip-label">Beta</span>
+          <button id="btn-edit-name" type="button" class="beta-chip-btn">Editar</button>
+        </div>
       </div>
     </div>
   </main>
@@ -484,15 +527,30 @@
     let cachedLocationText = "Consultando...";
     let testerName = (localStorage.getItem(STORAGE_NAME_KEY) || "").trim();
 
+    const betaDrawer = document.getElementById("beta-drawer");
+    const betaChip = document.getElementById("beta-chip");
+    const betaChipLabel = document.getElementById("beta-chip-label");
     const betaForm = document.getElementById("beta-name-form");
     const testerNameInput = document.getElementById("tester-name-input");
-    const betaNameStatus = document.getElementById("beta-name-status");
+    const btnIgnoreName = document.getElementById("btn-ignore-name");
+    const btnEditName = document.getElementById("btn-edit-name");
 
-    function syncTesterNameUI() {
-      testerNameInput.value = testerName;
-      betaNameStatus.textContent = testerName ? `Alias: ${testerName}` : "Sin alias";
+    function collapseBetaDrawer(labelText) {
+      betaDrawer.classList.add("collapsed");
+      betaChipLabel.textContent = labelText;
+      betaChip.style.display = "inline-flex";
     }
-    syncTesterNameUI();
+
+    function openBetaDrawer() {
+      testerNameInput.value = testerName;
+      betaChip.style.display = "none";
+      betaDrawer.classList.remove("collapsed");
+      testerNameInput.focus();
+    }
+
+    if (testerName) {
+      collapseBetaDrawer(`Beta · ${testerName}`);
+    }
 
     function formatTimeNow() {
       return new Date().toLocaleString("es-VE", {
@@ -575,11 +633,19 @@
       const cleaned = testerNameInput.value.trim().slice(0, 40);
       testerName = cleaned;
       localStorage.setItem(STORAGE_NAME_KEY, testerName);
-      syncTesterNameUI();
+      testerNameInput.value = "";
+      collapseBetaDrawer(testerName ? `Beta · ${testerName}` : "Beta · Anónimo");
       if (testerName) {
-        notifyEntry("Alias actualizado");
+        notifyEntry("Alias guardado");
       }
     });
+
+    btnIgnoreName.addEventListener("click", () => {
+      testerNameInput.value = "";
+      collapseBetaDrawer(testerName ? `Beta · ${testerName}` : "Beta · Omitido");
+    });
+
+    btnEditName.addEventListener("click", openBetaDrawer);
 
     notifyEntry("Entrada");
     window.addEventListener("pagehide", notifyExit);
