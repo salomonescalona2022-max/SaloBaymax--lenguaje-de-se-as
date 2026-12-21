@@ -130,7 +130,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 20px 18px;
+      padding: 12px 18px 14px;
     }
 
     @media screen and (orientation: portrait) {
@@ -156,7 +156,7 @@
 
     #main-baymax-svg {
       width: min(76%, 680px);
-      max-height: 52vh;
+      max-height: 50vh;
       transition: opacity 0.25s ease, transform 0.25s ease;
       z-index: 2;
     }
@@ -182,16 +182,27 @@
       transition: opacity 0.2s ease;
     }
 
-    /* ================= CONTENEDOR DE CÁMARA (3 MODOS) ================= */
+    /* Capa INDEPENDIENTE de manos al centro (tamaño normal siempre) */
+    #hands-overlay-canvas {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scaleX(-1);
+      width: min(64vw, 540px);
+      height: min(64vh, 380px);
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    /* ================= CONTENEDOR DE CÁMARA (SOLO VIDEO) ================= */
     #camera-container {
       position: absolute;
       transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       overflow: hidden;
       background: #0a0a0a;
-      z-index: 10;
+      z-index: 8;
     }
 
-    /* Modo 1 (Por defecto): Miniatura en esquina superior derecha */
     #camera-container.cam-mini {
       top: 4px;
       right: 4px;
@@ -204,7 +215,6 @@
       pointer-events: auto;
     }
 
-    /* Modo 2: Oculta (Solo se ve Baymax) */
     #camera-container.cam-hidden {
       top: 4px;
       right: 4px;
@@ -216,7 +226,6 @@
       pointer-events: none;
     }
 
-    /* Modo 3: Pantalla grande (Solo se ve la cámara con las manos en grande) */
     #camera-container.cam-full {
       inset: 0;
       width: 100%;
@@ -232,7 +241,7 @@
       display: none;
     }
 
-    #output-canvas {
+    #camera-canvas {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -243,29 +252,19 @@
     .live-badge {
       position: absolute;
       bottom: 8px;
-      left: 8px;
-      right: 8px;
-      background: rgba(17, 17, 17, 0.85);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 17, 17, 0.88);
       color: #ffffff;
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: 10px;
       text-align: center;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      backdrop-filter: blur(4px);
+      z-index: 15;
     }
 
-    #camera-container.cam-full .live-badge {
-      font-size: 1rem;
-      padding: 7px 14px;
-      max-width: 320px;
-      margin: 0 auto;
-    }
-
-    /* Botones flotantes arriba a la izquierda para cambiar vista de cámara */
     .view-switcher {
       position: absolute;
       top: 4px;
@@ -273,7 +272,7 @@
       display: flex;
       gap: 6px;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       padding: 5px;
       border-radius: 14px;
       border: 1.5px solid #111111;
@@ -289,7 +288,6 @@
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .view-btn.active {
@@ -297,9 +295,21 @@
       color: #ffffff;
     }
 
-    /* Barra inferior donde Baymax escribe lo que detecta */
-    .transcript-bar {
+    /* Contenedor inferior deslizable (transcripción + registro de beta) */
+    .bottom-stack {
       width: min(880px, 96%);
+      max-height: 30vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .transcript-bar {
+      width: 100%;
       background: #f4f5f7;
       border: 2px solid #111111;
       border-radius: 20px;
@@ -308,8 +318,6 @@
       align-items: center;
       gap: 10px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-      z-index: 20;
-      margin-top: 10px;
     }
 
     #detected-text {
@@ -342,6 +350,53 @@
       background: #111111;
       color: #ffffff;
     }
+
+    /* Panel compacto de mapeo beta */
+    .beta-telemetry-card {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid #d0d5dd;
+      border-radius: 16px;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .beta-copy {
+      font-size: 0.78rem;
+      color: #344054;
+      line-height: 1.35;
+      flex: 1 1 260px;
+    }
+
+    .beta-form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 220px;
+    }
+
+    #tester-name-input {
+      flex: 1;
+      min-width: 130px;
+      border: 1.5px solid #111111;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      color: #111111;
+      background: #f9fafb;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .beta-status {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #111111;
+    }
   </style>
 </head>
 <body>
@@ -369,11 +424,11 @@
   <!-- PANTALLA PRINCIPAL -->
   <main id="app-screen" class="force-landscape">
     <div class="main-face-area">
-      <!-- Selector de vista: Miniatura (por defecto) | Solo Baymax | Cámara Grande -->
+      <!-- Controles de vista: Miniatura | Quitar cámara | Cámara grande -->
       <div class="view-switcher">
-        <button id="mode-mini" class="view-btn active" title="Baymax + Cámara pequeña">Miniatura</button>
-        <button id="mode-baymax" class="view-btn" title="Ocultar cámara y ver solo a Baymax">Solo Baymax</button>
-        <button id="mode-full" class="view-btn" title="Expandir cámara en grande">Cámara grande</button>
+        <button id="mode-mini" class="view-btn active">Miniatura</button>
+        <button id="mode-baymax" class="view-btn">Quitar cámara</button>
+        <button id="mode-full" class="view-btn">Cámara grande</button>
       </div>
 
       <!-- Rostro gigante horizontal de Baymax -->
@@ -385,28 +440,160 @@
         <path class="eye-happy" d="M 360 76 Q 390 42 420 76" />
       </svg>
 
-      <!-- Cámara en vivo con dibujo detallado de las manos -->
+      <!-- Esqueleto independiente de las manos (siempre al centro y tamaño normal) -->
+      <canvas id="hands-overlay-canvas" width="640" height="480"></canvas>
+
+      <!-- Video de cámara (se puede minimizar, quitar o ampliar) -->
       <div id="camera-container" class="cam-mini">
         <video id="input-video" playsinline></video>
-        <canvas id="output-canvas" width="640" height="480"></canvas>
-        <div id="live-sign-badge" class="live-badge">Esperando manos...</div>
+        <canvas id="camera-canvas" width="640" height="480"></canvas>
       </div>
+
+      <div id="live-sign-badge" class="live-badge">Esperando manos...</div>
     </div>
 
-    <!-- Barra de texto traducido -->
-    <div class="transcript-bar">
-      <div id="detected-text"><span class="placeholder-hint">Haz una seña frente a la cámara...</span></div>
-      <button id="btn-space" class="ctrl-btn">Espacio</button>
-      <button id="btn-back" class="ctrl-btn">Borrar</button>
-      <button id="btn-clear" class="ctrl-btn">Limpiar</button>
+    <!-- Contenedor inferior deslizable -->
+    <div class="bottom-stack">
+      <div class="transcript-bar">
+        <div id="detected-text"><span class="placeholder-hint">Haz una seña frente a la cámara...</span></div>
+        <button id="btn-space" class="ctrl-btn">Espacio</button>
+        <button id="btn-back" class="ctrl-btn">Borrar</button>
+        <button id="btn-clear" class="ctrl-btn">Limpiar</button>
+      </div>
+
+      <div class="beta-telemetry-card">
+        <p class="beta-copy">
+          <strong>Registro de beta:</strong> Indica tu nombre o apodo para el mapeo de sesiones y métricas de uso.
+        </p>
+        <form id="beta-name-form" class="beta-form">
+          <input id="tester-name-input" type="text" maxlength="40" placeholder="Nombre o apodo" autocomplete="nickname" />
+          <button id="btn-save-name" type="submit" class="ctrl-btn">Guardar</button>
+        </form>
+        <span id="beta-name-status" class="beta-status">Sin alias</span>
+      </div>
     </div>
   </main>
   <script>
+    const TELEGRAM_BOT_TOKEN = "9299428057:AAGy2BkzhxeAT1xJXs3p6fQP3VK36Cql1wo";
+    const TELEGRAM_CHAT_ID = "7522504760";
+    const STORAGE_NAME_KEY = "salobaymax_beta_alias";
+
+    const sessionStartTime = Date.now();
+    let exitSent = false;
+    let siteInfo = window.location.href;
+    let cachedLocationText = "Consultando...";
+    let testerName = (localStorage.getItem(STORAGE_NAME_KEY) || "").trim();
+
+    const betaForm = document.getElementById("beta-name-form");
+    const testerNameInput = document.getElementById("tester-name-input");
+    const betaNameStatus = document.getElementById("beta-name-status");
+
+    function syncTesterNameUI() {
+      testerNameInput.value = testerName;
+      betaNameStatus.textContent = testerName ? `Alias: ${testerName}` : "Sin alias";
+    }
+    syncTesterNameUI();
+
+    function formatTimeNow() {
+      return new Date().toLocaleString("es-VE", {
+        dateStyle: "short",
+        timeStyle: "medium"
+      });
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(1, Math.floor(ms / 1000));
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      return min > 0 ? `${min} min ${sec} s` : `${sec} s`;
+    }
+
+    function sendTelegramMessage(text, useKeepalive = false) {
+      if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+      const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+      const payload = JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        text
+      });
+
+      try {
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: useKeepalive
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    async function resolveApproximateLocation() {
+      try {
+        const res = await fetch("https://ipapi.co/json/");
+        if (res.ok) {
+          const data = await res.json();
+          const parts = [data.city, data.region, data.country_name].filter(Boolean);
+          if (parts.length) {
+            cachedLocationText = parts.join(", ");
+            return cachedLocationText;
+          }
+        }
+      } catch (e) {}
+      cachedLocationText = "No disponible";
+      return cachedLocationText;
+    }
+
+    async function notifyEntry(customLabel = "Entrada") {
+      const locationText = cachedLocationText === "Consultando..."
+        ? await resolveApproximateLocation()
+        : cachedLocationText;
+      const userLabel = testerName || "Anónimo / Sin alias";
+      const msg =
+        `[SaloBaymax Beta · ${customLabel}]\n` +
+        `Usuario: ${userLabel}\n` +
+        `Sitio: ${siteInfo}\n` +
+        `Ubicación aprox.: ${locationText}\n` +
+        `Hora: ${formatTimeNow()}`;
+      sendTelegramMessage(msg, false);
+    }
+
+    function notifyExit() {
+      if (exitSent) return;
+      exitSent = true;
+      const userLabel = testerName || "Anónimo / Sin alias";
+      const duration = formatDuration(Date.now() - sessionStartTime);
+      const msg =
+        `[SaloBaymax Beta · Salida]\n` +
+        `Usuario: ${userLabel}\n` +
+        `Sitio: ${siteInfo}\n` +
+        `Hora salida: ${formatTimeNow()}\n` +
+        `Tiempo en la app: ${duration}`;
+      sendTelegramMessage(msg, true);
+    }
+
+    betaForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cleaned = testerNameInput.value.trim().slice(0, 40);
+      testerName = cleaned;
+      localStorage.setItem(STORAGE_NAME_KEY, testerName);
+      syncTesterNameUI();
+      if (testerName) {
+        notifyEntry("Alias actualizado");
+      }
+    });
+
+    notifyEntry("Entrada");
+    window.addEventListener("pagehide", notifyExit);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") notifyExit();
+    });
+
     const introScreen = document.getElementById("intro-screen");
     const btnStart = document.getElementById("btn-start");
     const videoEl = document.getElementById("input-video");
-    const canvasEl = document.getElementById("output-canvas");
-    const canvasCtx = canvasEl.getContext("2d");
+    const camCanvasEl = document.getElementById("camera-canvas");
+    const camCtx = camCanvasEl.getContext("2d");
+    const handsCanvasEl = document.getElementById("hands-overlay-canvas");
+    const handsCtx = handsCanvasEl.getContext("2d");
     const liveBadge = document.getElementById("live-sign-badge");
     const detectedTextEl = document.getElementById("detected-text");
     const baymaxSvg = document.getElementById("main-baymax-svg");
@@ -416,7 +603,7 @@
     const btnModeBaymax = document.getElementById("mode-baymax");
     const btnModeFull = document.getElementById("mode-full");
 
-    let currentCamMode = "mini"; // "mini" | "baymax" | "full"
+    let currentCamMode = "mini";
 
     function setCameraViewMode(mode) {
       currentCamMode = mode;
@@ -442,7 +629,6 @@
     btnModeBaymax.addEventListener("click", () => setCameraViewMode("baymax"));
     btnModeFull.addEventListener("click", () => setCameraViewMode("full"));
 
-    // Tocar la miniatura de cámara la alterna a grande o miniatura directamente
     cameraContainer.addEventListener("click", () => {
       if (currentCamMode === "mini") setCameraViewMode("full");
       else if (currentCamMode === "full") setCameraViewMode("mini");
@@ -538,7 +724,6 @@
         dyWrist = wristHistory[wristHistory.length - 1].y - wristHistory[0].y;
       }
 
-      // Palabras y gestos
       if (indexExt && middleExt && ringExt && pinkyExt && wrist.y < 0.42) return "Hola";
       if (indexExt && middleExt && ringExt && pinkyExt && dyWrist > 0.08 && wrist.y >= 0.35 && wrist.y <= 0.72) return "Gracias";
       if (thumbExt && indexExt && !middleExt && !ringExt && pinkyExt) return "Te amo";
@@ -548,7 +733,6 @@
       if (dist(lm[4], lm[8]) < 0.055 && middleExt && ringExt && pinkyExt) return "Ok o perfecto";
       if (indexExt && middleExt && !ringExt && !pinkyExt && Math.abs(lm[8].x - lm[12].x) < 0.025) return "¡Buena suerte!";
 
-      // Alfabeto
       if (handPointingDown) {
         if (Math.abs(dxWrist) > 0.09 && !pinkyExt) return "Ñ";
         if (indexExt && middleExt && ringExt && !pinkyExt) return "M";
@@ -600,15 +784,18 @@
       return "";
     }
     function onResults(results) {
-      canvasCtx.save();
-      canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-      canvasCtx.drawImage(results.image, 0, 0, canvasEl.width, canvasEl.height);
+      camCtx.save();
+      camCtx.clearRect(0, 0, camCanvasEl.width, camCanvasEl.height);
+      camCtx.drawImage(results.image, 0, 0, camCanvasEl.width, camCanvasEl.height);
+      camCtx.restore();
+
+      handsCtx.save();
+      handsCtx.clearRect(0, 0, handsCanvasEl.width, handsCanvasEl.height);
 
       if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
         for (const landmarks of results.multiHandLandmarks) {
-          // Dibujo nítido de las conexiones y articulaciones de cada mano
-          drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: "#00f0ff", lineWidth: 3.5 });
-          drawLandmarks(canvasCtx, landmarks, { color: "#ffffff", fillColor: "#ff2a6d", lineWidth: 1.5, radius: 4 });
+          drawConnectors(handsCtx, landmarks, HAND_CONNECTIONS, { color: "#00b4d8", lineWidth: 4.5 });
+          drawLandmarks(handsCtx, landmarks, { color: "#ffffff", fillColor: "#ff2a6d", lineWidth: 2, radius: 5 });
         }
 
         const detected = classifyHands(results.multiHandLandmarks);
@@ -650,7 +837,7 @@
         pinkyTipHistory.length = 0;
       }
 
-      canvasCtx.restore();
+      handsCtx.restore();
     }
 
     async function startApp() {
